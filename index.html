@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Unicube Bpot Simulator</title>
+    <style>
+        body { background-color: #121212; color: white; font-family: 'Segoe UI', sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; flex-direction: column; padding: 20px; }
+        
+        .banner { width: 400px; border-radius: 8px; margin-bottom: 10px; box-shadow: 0 0 20px rgba(138, 43, 226, 0.4); }
+        h1 { margin: 5px 0 20px 0; color: #fff; font-size: 1.8rem; text-transform: uppercase; letter-spacing: 2px; }
+        
+        .counter-header { margin-bottom: 15px; font-size: 1.4rem; font-weight: bold; color: #ffd700; text-shadow: 0 0 5px rgba(255, 215, 0, 0.3); }
+        
+        .container { background: #1e1e1e; padding: 25px; border-radius: 12px; width: 400px; text-align: center; border: 1px solid #333; box-shadow: 0 10px 40px rgba(0,0,0,0.6); }
+        
+        input { width: 100%; padding: 12px; margin: 8px 0; background: #2a2a2a; border: 1px solid #444; color: white; border-radius: 6px; box-sizing: border-box; font-size: 1rem; }
+        
+        button { padding: 12px 20px; margin: 10px 5px; cursor: pointer; border-radius: 6px; border: none; font-weight: bold; transition: 0.2s; text-transform: uppercase; flex: 1; }
+        
+        .btn-ok { background: #4CAF50; color: white; width: 100%; margin-top: 15px; font-size: 1.1rem; }
+        .btn-roll { background: #2196F3; color: white; }
+        .btn-reselect { background: #f44336; color: white; }
+        .btn-reset { background: #555; color: white; margin-top: 20px; width: 100%; font-size: 0.8rem; opacity: 0.7; }
+        .btn-reset:hover { opacity: 1; background: #777; }
+
+        .pot-line { 
+            padding: 18px; 
+            margin: 12px 0; 
+            background: #252525; 
+            border: 2px solid transparent; 
+            border-radius: 6px;
+            color: #7cfc00; 
+            font-size: 1rem;
+            min-height: 24px;
+            transition: all 0.2s ease;
+        }
+        
+        .selected { border-color: #ffd700; background: #2d2d1a; box-shadow: 0 0 15px rgba(255, 215, 0, 0.25); transform: scale(1.02); }
+        .button-group { display: flex; gap: 10px; margin-top: 10px; }
+        #screen2 { display: none; }
+    </style>
+<meta name="clear_all" content="1">
+</head>
+<body>
+
+    
+    <h1>Unicube Bpot Simulator</h1>
+
+    <div id="counterContainer" style="display: none;" class="counter-header">
+        Reselect Count: <span id="reselectDisplay">1</span>
+    </div>
+
+    <div id="screen1" class="container">
+        <div style="color: #888; margin-bottom: 15px;">Enter your current Bonus Potential lines:</div>
+        <input type="text" id="in1" placeholder="Line 1 (e.g. STR +6%)">
+        <input type="text" id="in2" placeholder="Line 2 (e.g. DEX +6%)">
+        <input type="text" id="in3" placeholder="Line 3 (e.g. Max HP +6%)">
+        <button class="btn-ok" onclick="goToRollScreen()">Start Cubing</button>
+    </div>
+
+    <div id="screen2" class="container">
+        <div id="display1" class="pot-line"></div>
+        <div id="display2" class="pot-line"></div>
+        <div id="display3" class="pot-line"></div>
+        
+        <div class="button-group">
+            <button class="btn-reselect" onclick="reselect()">RESELECT</button>
+            <button class="btn-roll" onclick="roll()">ROLL</button>
+        </div>
+
+        <button class="btn-reset" onclick="resetSimulator()">Reset Simulator</button>
+    </div>
+
+<script>
+    const rates = [
+        { n: "Maximum HP%", w: 2.46 }, { n: "Maximum MP%", w: 4.93 },
+        { n: "Physical attack power %", w: 1.23 }, { n: "Magic Attack Power %", w: 1.23 },
+        { n: "Critical Hit Chance %", w: 4.93 }, { n: "STR%", w: 2.46 },
+        { n: "DEX%", w: 2.46 }, { n: "INT%", w: 2.46 }, { n: "LUK%", w: 2.46 },
+        { n: "Total damage", w: 1.97 }, { n: "All attributes %", w: 2.46 },
+        { n: "Ignore monster defense +4%", w: 9.85 },
+        { n: "Damage dealt to boss monsters is increased by 12%.", w: 1.97 },
+        { n: "There is a chance to recover HP when attacking.", w: 9.85 },
+        { n: "There is a certain chance to recover MP when attacking.", w: 9.85 },
+        { n: "Strength increases every 9 levels, based on level.", w: 9.85 },
+        { n: "Agility increases every 9 levels, based on level.", w: 9.85 },
+        { n: "Intelligence increases every 9 levels, based on level.", w: 9.85 },
+        { n: "Luck increases every 9 levels, based on level.", w: 9.85 }
+    ];
+
+    let currentLines = ["", "", ""];
+    let selectedIdx = 0;
+    let reselectCount = 1;
+
+    function goToRollScreen() {
+        currentLines[0] = document.getElementById('in1').value || "None";
+        currentLines[1] = document.getElementById('in2').value || "None";
+        currentLines[2] = document.getElementById('in3').value || "None";
+        
+        selectedIdx = Math.floor(Math.random() * 3);
+        
+        document.getElementById('screen1').style.display = 'none';
+        document.getElementById('screen2').style.display = 'block';
+        document.getElementById('counterContainer').style.display = 'block';
+        updateUI();
+    }
+
+    function reselect() {
+        selectedIdx = Math.floor(Math.random() * 3);
+        reselectCount++;
+        document.getElementById('reselectDisplay').innerText = reselectCount;
+        updateUI();
+    }
+
+    function roll() {
+        // Roll for current selection
+        const totalW = rates.reduce((s, i) => s + i.w, 0);
+        let r = Math.random() * totalW;
+        let result = rates[0].n;
+
+        for (const item of rates) {
+            if (r < item.w) {
+                result = item.n;
+                break;
+            }
+            r -= item.w;
+        }
+
+        currentLines[selectedIdx] = result;
+
+        // Auto-reselect next line
+        selectedIdx = Math.floor(Math.random() * 3);
+        reselectCount++;
+        document.getElementById('reselectDisplay').innerText = reselectCount;
+
+        updateUI();
+    }
+
+    function resetSimulator() {
+        if(confirm("Are you sure you want to reset all progress?")) {
+            reselectCount = 1;
+            selectedIdx = 0;
+            document.getElementById('reselectDisplay').innerText = reselectCount;
+            document.getElementById('screen2').style.display = 'none';
+            document.getElementById('counterContainer').style.display = 'none';
+            document.getElementById('screen1').style.display = 'block';
+            document.getElementById('in1').value = "";
+            document.getElementById('in2').value = "";
+            document.getElementById('in3').value = "";
+        }
+    }
+
+    function updateUI() {
+        for (let i = 0; i < 3; i++) {
+            const el = document.getElementById(`display${i+1}`);
+            el.innerText = currentLines[i];
+            if (i === selectedIdx) el.classList.add('selected');
+            else el.classList.remove('selected');
+        }
+    }
+</script>
+</body>
+</html>
